@@ -82,12 +82,24 @@ def hdrtection(metadata):
         metadata['el_present_flag'] = stream_side_data['el_present_flag']
         metadata['bl_present_flag'] = stream_side_data['bl_present_flag']
 
-    frame = ff['packets_and_frames'][1]
+    for types in ff['packets_and_frames']:
+        match types['type']:
+            case "frame":
+                frame = types
+            case "packet":
+                packet = types
+
     metadata['color_space'] = frame['color_space']
     metadata['color_primaries'] = frame['color_primaries']
     metadata['color_transfer'] = frame['color_transfer']
 
-    mastering_display = frame['side_data_list'][0]
+    for side_data in frame['side_data_list']:
+        match side_data['side_data_type']:
+            case "Mastering display metadata":
+                mastering_display = side_data
+            case "Content light level metadata":
+                cll = side_data
+
     metadata['red_x'] = mastering_display['red_x']
     metadata['red_y'] = mastering_display['red_y']
     metadata['green_x'] = mastering_display['green_x']
@@ -99,7 +111,6 @@ def hdrtection(metadata):
     metadata['min_lum'] = eval(mastering_display['min_luminance'])
     metadata['max_lum'] = eval(mastering_display['max_luminance'])
 
-    cll = frame['side_data_list'][1]
     metadata['max_cll'] = cll['max_content']
     metadata['max_fall'] = cll['max_average']
 
