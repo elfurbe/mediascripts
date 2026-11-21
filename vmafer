@@ -179,8 +179,9 @@ else
     VMAF_PARAMS="model='path=${MODEL}'"
 fi
 
+FRAME_RATE=`$FFPROBE -v error -select_streams v -of default=noprint_wrappers=1:nokey=1 -show_entries stream=r_frame_rate "$SOURCE" | $BC -l`
+
 if [ -z "$SUBSAMPLE" ]; then
-    FRAME_RATE=`$FFPROBE -v error -select_streams v -of default=noprint_wrappers=1:nokey=1 -show_entries stream=r_frame_rate "$SOURCE" | $BC -l`
     SUBSAMPLE=`printf "%.0f\n" "$FRAME_RATE"`
 fi    
 VMAF_PARAMS="${VMAF_PARAMS}:n_subsample=${SUBSAMPLE}"
