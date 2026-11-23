@@ -649,68 +649,6 @@ fi
 DEFAULT_GOP="225"
 
 case "${SVTAV1_FORK}" in
-    "PSY")
-        [ $DEBUG ] && echo "SVT-AV1-PSY detected."
-        if [ -z "$SVT_PRESET" ]; then
-            if [ "${SVTAV1_MAJOR}" -ge 3 ]; then
-                paramsmunge "preset=6" after
-            else
-                paramsmunge "preset=7" after
-            fi
-        else
-            paramsmunge "preset=${SVT_PRESET}" after
-        fi
-        paramsmunge "keyint=${DEFAULT_GOP}" after
-        [ $DEBUG ] && echo "Enabling deblocking loop filter."
-        paramsmunge "enable-dlf=2" after
-        paramsmunge "enable-variance-boost=1:enable-qm=1:qm-min=4" after
-        paramsmunge "progress=3" after
-
-        if [ ${PSYAUCE:-0} -eq 1 ]; then
-            [ $DEBUG ] && echo "Applying the PSYAUCE"
-            # SVT-AV1-PSY has a third tune option aimed at subjective visual quality at the expense of metrics performance
-            # It's experimental but they consider it better so we'll use it if you're using the PSY branch
-            [ $DEBUG ] && echo "SVT-AV1-PSY detected. Using Subjective SSIM tune."
-            paramsmunge "tune=3" after
-            if [ "${SVTAV1_MAJOR}" -ge 3 ]; then
-                # https://github.com/psy-ex/svt-av1-psy/releases/tag/v3.0.2
-                paramsmunge "noise-norm-strength=3" after
-                [ "${SVT_PRESET}" -le 6 ] && paramsmunge "psy-rd=0.6" after
-                paramsmunge "hbd-mds=1" after
-                paramsmunge "spy-rd=1" after
-            fi
-        fi;;
-    "PSYEX")
-        [ $DEBUG ] && echo "SVT-AV1-PSYEX detected."
-        if [ -z "$SVT_PRESET" ]; then
-            if [ "${SVTAV1_MAJOR}" -ge 3 ]; then
-                paramsmunge "preset=6" after
-            else
-                paramsmunge "preset=7" after
-            fi
-        else
-            paramsmunge "preset=${SVT_PRESET}" after
-        fi
-        paramsmunge "keyint=${DEFAULT_GOP}" after
-        [ $DEBUG ] && echo "Enabling deblocking loop filter."
-        paramsmunge "enable-dlf=2" after
-        paramsmunge "enable-variance-boost=1:enable-qm=1:qm-min=4" after
-        paramsmunge "progress=3" after
-
-        if [ ${PSYAUCE:-0} -eq 1 ]; then
-            [ $DEBUG ] && echo "Applying the PSYAUCE"
-            # SVT-AV1-PSYEX has a third tune option aimed at subjective visual quality at the expense of metrics performance
-            # It's experimental but they consider it better so we'll use it if you're using the PSY branch
-            [ $DEBUG ] && echo "SVT-AV1-PSY detected. Using Subjective SSIM tune."
-            paramsmunge "tune=3" after
-            if [ "${SVTAV1_MAJOR}" -ge 3 ]; then
-                # https://github.com/psy-ex/svt-av1-psy/releases/tag/v3.0.2
-                paramsmunge "noise-norm-strength=3" after
-                [ "${SVT_PRESET}" -le 6 ] && paramsmunge "psy-rd=0.6" after
-                paramsmunge "hbd-mds=1" after
-                paramsmunge "spy-rd=1" after
-            fi
-        fi;;
     "HDR")
         [ $DEBUG ] && echo "SVT-AV1-HDR detected."
         if [ -z "$SVT_PRESET" ]; then
