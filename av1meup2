@@ -239,6 +239,7 @@ MI_JSON=$($MEDIAINFO --output=JSON "${INPUT}")
 VIDEO_TRACK=$(echo "${MI_JSON}" | $JQ -r '.media.track[] | select (."@type"=="Video") | @base64')
 INPUT_WIDTH=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.Width')
 INPUT_HEIGHT=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.Height')
+INPUT_BITDEPTH=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.BitDepth')
 
 if [ $SQUARE ]; then
     VF="scale=iw*sar:ih,setsar=1:1"
@@ -823,6 +824,7 @@ case "${SVTAV1_FORK}" in
         fi
         paramsmunge "enable-variance-boost=1:enable-qm=1:qm-min=4" after
         paramsmunge "input-depth=10" after
+        [ ${INPUT_BITDEPTH} == 10 ] && paramsmunge "hbd-mds=1" after
         [ -z "$SVT_TUNE" ] && paramsmunge "tune=2" after;;
     *)
         fail "Unknown fork of SVT-AV1, exiting.";;
