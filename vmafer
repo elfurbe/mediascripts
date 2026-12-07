@@ -27,6 +27,7 @@ Usage: $NAME -e <ENCODED FILE> -s <SOURCE FILE>
 --model:        override default vmaf model (full path to model json)
 --threads:      specify number of threads (default: no limit)
 --cropped:      encoded file is cropped, so cropdetect the source and filter it
+--summary:      disable everything, no logfile, just one VMAF score to stdout
 -d|--debug:     enable debugging output
 
 EOF
@@ -106,6 +107,21 @@ while [ $# -gt 0 ]; do
     --cropped)
             CROPPED=1
             shift;;
+    --summary)
+            NOSSIM=1
+            NOMSSSIM=1
+            NOPSNR=1
+            NOCAMBI=1
+            NOVIF=1
+            NOADM=1
+            NOMOTION2=1
+            NOCIEDE=1
+            SUBSAMPLE=0
+            FF_LOGLEVEL="info"
+            FF_STATS="nostats"
+            #LOG_FORMAT="csv"
+            LOG=/dev/null
+            shift;;
     -h|--help)
             usage
             exit;;
@@ -184,11 +200,16 @@ FRAME_RATE=`$FFPROBE -v error -select_streams v -of default=noprint_wrappers=1:n
 if [ -z "$SUBSAMPLE" ]; then
     SUBSAMPLE=`printf "%.0f\n" "$FRAME_RATE"`
 fi    
-VMAF_PARAMS="${VMAF_PARAMS}:n_subsample=${SUBSAMPLE}"
 
 F_DURATION=$($FFPROBE -v error -select_streams v -of default=noprint_wrappers=1:nokey=1 -show_entries format=duration "$SOURCE")
 I_DURATION=$(echo ${F_DURATION} | awk -F. '{print $1}')
-DURATION=$(echo "${I_DURATION} * ${FRAME_RATE} / ${SUBSAMPLE}" | bc)
+
+if [ "$SUBSAMPLE" != "0" ]; then
+    VMAF_PARAMS="${VMAF_PARAMS}:n_subsample=${SUBSAMPLE}"
+    DURATION=$(echo "${I_DURATION} * ${FRAME_RATE} / ${SUBSAMPLE}" | bc)
+else
+    DURATION=${F_DURATION}
+fi
 
 [ -z "$LOG_FORMAT" ] && LOG_FORMAT="csv"
 VMAF_PARAMS="${VMAF_PARAMS}:log_fmt=${LOG_FORMAT}"
@@ -227,7 +248,7 @@ MOTION2="name=motion"
 CIEDE="name=ciede"
 [ ! $NOCIEDE ] && VMAF_FEATURES="${VMAF_FEATURES}|$CIEDE"
 
-VMAF_PARAMS="${VMAF_PARAMS}:feature=${VMAF_FEATURES#"|"}"
+[ -n "${VMAF_FEATURES}" ] && VMAF_PARAMS="${VMAF_PARAMS}:feature=${VMAF_FEATURES#"|"}"
 
 ## for a long time I thought threading this was pointless buuuuuut I'm wrong so we're doing threads now
 ## lest you think n_threads=0 would autodetect, boy I would too but it sure doesn't work on my system
@@ -315,9 +336,11 @@ fi
 
 [ -n "$CROP" ] && LAVFI="[1:v]$CROP[source];[0:v][source]libvmaf=${VMAF_PARAMS}" || LAVFI="[0:v][1:v]libvmaf=${VMAF_PARAMS}"
 
+[ -n "${FF_LOGLEVEL}" ] || FF_LOGLEVEL="quiet"
+
 if [ $DEBUG ]; then
     echo ">> COMMAND"
-    echo nice -n 5 ${FFMPEG} -analyzeduration 100 -probesize 100M -loglevel quiet -stats -t ${DURATION} -i "${ENCODED}" -i "${SOURCE}" -map 0:v -map 1:v -map_chapters -1 -lavfi ${LAVFI} -f null -
+    echo nice -n 5 ${FFMPEG} -analyzeduration 100 -probesize 100M -loglevel ${FF_LOGLEVEL} -${FF_STATS:-stats} -t ${DURATION} -i "${ENCODED}" -i "${SOURCE}" -map 0:v -map 1:v -map_chapters -1 -lavfi ${LAVFI} -f null -
     read -p "Press y to continue, any other key to exit..." confirm
     case $confirm in
         [Yy] ) true;;
@@ -326,5 +349,5 @@ if [ $DEBUG ]; then
 fi
 
 set -x
-nice -n 5 ${FFMPEG} -analyzeduration 100 -probesize 100M -loglevel quiet -stats -t ${DURATION} -i "${ENCODED}" -i "${SOURCE}" -map 0:v -map 1:v -map_chapters -1 -lavfi ${LAVFI} -f null -
+nice -n 5 ${FFMPEG} -analyzeduration 100 -probesize 100M -loglevel ${FF_LOGLEVEL} -${FF_STATS:-stats} -t ${DURATION} -i "${ENCODED}" -i "${SOURCE}" -map 0:v -map 1:v -map_chapters -1 -lavfi ${LAVFI} -f null -
 { set +x; } 2>/dev/null
