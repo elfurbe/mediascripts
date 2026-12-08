@@ -687,12 +687,45 @@ case "${SVTAV1_FORK}" in
             paramsmunge "noise-adaptive-filtering=0" after
             paramsmunge "cdef-scaling=15" after
         else
-            # these seem to be good, who could say I guess
-            paramsmunge "variance-boost-curve=0" after
-            paramsmunge "variance-boost-strength=1" after
+            # *flips chair around* So look, folks. It's time for some real talk. This fork is
+            # imporant for my process because it includes dolby vision RPU injection that actually
+            # works, as opposed to the nonsense ffmpeg does to AV1 that does not work. Unfortunately,
+            # this fork is indifferent to compression, I mean just straight up. I've tried so many
+            # tests with so many sources, even with their wild af variance boost curve disabled
+            # pre-compile the defaults on this sucker produce unacceptably bloated bitstreams.
+            # I've lived with it long enough, I'm tired. So here's what's happening. I'm gonna
+            # force a bunch of things back to mainline defaults, with just a few exceptions. I'm not
+            # saying I've a/b tested every one of these options, I'm just sayin' some of them
+            # don't blow up the bitrate so I don't find them viscerally offensive. The point is
+            # COMPRESSION. If I wanted lossless frames I'd use FFV1 and invest in a cool petabyte.
+            paramsmunge "input-depth=10" after
+            paramsmunge "enable-dlf=2" after
+            paramsmunge "qm-min=4" after
+            paramsmunge "sharpness=0" after
+            paramsmunge "ac-bias=0" after
+            paramsmunge "sharp-tx=0" after
+            paramsmunge "noise-norm-strength=0" after
+            paramsmunge "kf-tf-strength=0" after
+            paramsmunge "alt-lambda-factors=0" after
+            paramsmunge "alt-ssim-tuning=0" after
+            paramsmunge "tx-bias=0" after
+            paramsmunge "noise-adaptive-filtering=0" after
+            paramsmunge "cdef-scaling=10" after
+            paramsmunge "enable-qm=1" after
             paramsmunge "tf-strength=3" after
             paramsmunge "hbd-mds=1" after
             paramsmunge "complex-hvs=1" after
+            # So it turns out variance boost is a big bitrate contributor. I tested a lot of
+            # permutations of the three tunables for curve, strength and octile and this
+            # tuple of 3-1-4, when combined with my other settings above, had a similar
+            # bitrate increase as mainline's defaults with a mild quality metric increase,
+            # so I'm gonna roll with it. Variance boost is more likely to be a subjective win
+            # vs an objective win anyway, so as long as I'm not paying a huge bitrate penalty
+            # for it, I'm game for a little woo.
+            paramsmunge "enable-variance-boost=1" after
+            paramsmunge "variance-boost-curve=3" after
+            paramsmunge "variance-boost-strength=1" after
+            paramsmunge "variance-octile=4" after
         fi
 
         # recommended things for film-grain retention from the HDR fork
