@@ -725,7 +725,7 @@ case "${SVTAV1_FORK}" in
             paramsmunge "enable-variance-boost=1" after
             paramsmunge "variance-boost-curve=3" after
             paramsmunge "variance-boost-strength=1" after
-            paramsmunge "variance-octile=4" after
+            paramsmunge "variance-octile=8" after
         fi
 
         # recommended things for film-grain retention from the HDR fork
