@@ -377,6 +377,7 @@ SIZE=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.StreamSize')
 SIZE_PRETTY="$(echo "scale=2; ${SIZE} / 1024 / 1024 / 1024" | ${BC} -l) GB"
 HDRFORMAT=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.HDR_Format')
 FORMATCOMPAT=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.HDR_Format_Compatibility')
+COLOR_PRIMARIES=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.colour_primaries')
 TRANSFER_CHARS=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.transfer_characteristics')
 TRANSFER_CHARS_ORIG=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.transfer_characteristics_Original')
 MATRIX_COEFF=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.matrix_coefficients')
@@ -385,7 +386,7 @@ SCANORDER=$(echo "${VIDEO_TRACK}" | ${BASE64} --decode | ${JQ} -r '.ScanOrder')
 
 echo "INPUT STREAM METADATA:"
 echo "-------------------------"
-for var in INPUT_WIDTH INPUT_HEIGHT FPS FPS_NUM FPS_DEN DURATION_PRETTY FRAME_COUNT BITRATE_PRETTY SIZE_PRETTY HDRFORMAT HDRTC FORMATCOMPAT SCANTYPE SCANORDER; do
+for var in INPUT_WIDTH INPUT_HEIGHT FPS FPS_NUM FPS_DEN DURATION_PRETTY FRAME_COUNT BITRATE_PRETTY SIZE_PRETTY HDRFORMAT FORMATCOMPAT COLOR_PRIMARIES TRANSFER_CHARS MATRIX_COEFF SCANTYPE SCANORDER; do
     [ -n "${!var}" ] && echo "$var;${!var}" || echo "$var;<unset>"
 done | ${COLUMN} --separator \; --table --table-name "VARIABLE STATE" --output-separator " | "
 echo
@@ -414,6 +415,15 @@ elif [[ "$TRANSFER_CHARS" =~ "HLG" ]] || [[ "$TRANSFER_CHARS" =~ "BT.2020" ]]; t
     [ $DEBUG ] && echo "HLG format video detected: $TRANSFER_CHARS_ORIG"
     [ "${SVTAV1_FORK}" != "mainline" ] && [ ${SVTAV1_MAJOR} -le 2 ] && paramsmunge "enable-hdr=1"
     COPY_HDR=1
+else
+    [ $DEBUG ] && echo "No HDR format detected"
+    eval "$($FFPROBE -analyzeduration 100 -probesize 100M -hide_banner -loglevel warning -select_streams v -print_format json -show_frames -read_intervals "%+#1" -show_entries "frame=color_range,color_space,color_primaries,color_transfer,pix_fmt" -i "${INPUT}" | ${GREP} -v -e frames -e '{' -e '\[' -e '}' -e '\]' -e 'side' | ${SED} -e 's/^\ *//g' -e 's/^"//g' -e 's/\":/:/g' -e 's/^\(.*\)\ \(.*\):\"/\1_\2:/g' -e 's/:\ /=/g' -e 's/,//g' -e 's/\(.*\)"\(.*\)\ \(.*\)":/\1"\2_\3":/g' -e 's/^/video_/g' -e 's/^.*=/\U&/g')"
+
+    VIDEO_COLOR_SPACE_FIXED="${VIDEO_COLOR_SPACE/nc/-ncl}"
+
+    paramsmunge "color-primaries=${VIDEO_COLOR_PRIMARIES}"
+    paramsmunge "transfer-characteristics=${VIDEO_COLOR_TRANSFER}"
+    paramsmunge "matrix-coefficients=${VIDEO_COLOR_SPACE_FIXED}"
 fi
 
 if [ $CROP ]; then
@@ -723,9 +733,15 @@ case "${SVTAV1_FORK}" in
             # vs an objective win anyway, so as long as I'm not paying a huge bitrate penalty
             # for it, I'm game for a little woo.
             paramsmunge "enable-variance-boost=1" after
-            paramsmunge "variance-boost-curve=3" after
-            paramsmunge "variance-boost-strength=1" after
-            paramsmunge "variance-octile=8" after
+            if [ ${COPY_HDR:-0} -eq 1 ]; then
+                paramsmunge "variance-boost-curve=3" after
+                paramsmunge "variance-boost-strength=1" after
+                paramsmunge "variance-octile=8" after
+            else
+                paramsmunge "variance-boost-curve=0" after
+                paramsmunge "variance-boost-strength=1" after
+                paramsmunge "variance-octile=3" after
+            fi
         fi
 
         # recommended things for film-grain retention from the HDR fork
@@ -793,7 +809,12 @@ case "${SVTAV1_FORK}" in
         else
             paramsmunge "enable-dlf=1" after
         fi
-        paramsmunge "enable-variance-boost=1:enable-qm=1:qm-min=4" after
+        paramsmunge "enable-variance-boost=1" after
+        paramsmunge "variance-boost-curve=0" after
+        paramsmunge "variance-boost-strength=1" after
+        paramsmunge "variance-octile=3" after
+        paramsmunge "enable-qm=1" after
+        paramsmunge "qm-min=4" after
         paramsmunge "input-depth=10" after
         [ ${INPUT_BITDEPTH} == 10 ] && paramsmunge "hbd-mds=1" after
         [ -z "$SVT_TUNE" ] && paramsmunge "tune=2" after;;
