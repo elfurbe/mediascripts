@@ -421,9 +421,9 @@ else
 
     VIDEO_COLOR_SPACE_FIXED="${VIDEO_COLOR_SPACE/nc/-ncl}"
 
-    paramsmunge "color-primaries=${VIDEO_COLOR_PRIMARIES}"
-    paramsmunge "transfer-characteristics=${VIDEO_COLOR_TRANSFER}"
-    paramsmunge "matrix-coefficients=${VIDEO_COLOR_SPACE_FIXED}"
+    [ -n "${VIDEO_COLOR_PRIMARIES}" ] && paramsmunge "color-primaries=${VIDEO_COLOR_PRIMARIES}"
+    [ -n "${VIDEO_COLOR_TRANSFER}" ] && paramsmunge "transfer-characteristics=${VIDEO_COLOR_TRANSFER}"
+    [ -n "${VIDEO_COLOR_SPACE_FIXED}" ] && paramsmunge "matrix-coefficients=${VIDEO_COLOR_SPACE_FIXED}"
 fi
 
 if [ $CROP ]; then
