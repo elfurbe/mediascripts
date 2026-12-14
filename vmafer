@@ -121,6 +121,7 @@ while [ $# -gt 0 ]; do
             FF_STATS="nostats"
             #LOG_FORMAT="csv"
             LOG=/dev/null
+            SUMMARY=1
             shift;;
     -h|--help)
             usage
@@ -137,7 +138,7 @@ done
 SELF_FULLPATH=`realpath $0`
 SELF_DIR=`dirname $SELF_FULLPATH`
 # Override default tool list, we only need these two
-TOOLS=(ffmpeg ffprobe bc mediainfo jq base64 awk vmaf)
+TOOLS=(ffmpeg ffprobe bc mediainfo jq base64 awk vmaf grep)
 # Does not depend on any other scripts
 SCRIPTS=(cropfinder)
 if [ ! -r $SELF_DIR/toolchecker ]; then
@@ -270,7 +271,7 @@ fi
 [ $THREADS -ne 0 ] && VMAF_PARAMS="n_threads=${THREADS}:${VMAF_PARAMS}"
 
 if [ $CROPPED ]; then
-    echo "The encoded file is cropped, detecting crop for make-a the magic"
+    [ ${SUMMARY:-0} -ne 1 ] && echo "The encoded file is cropped, detecting crop for make-a the magic"
     INPUT="${SOURCE}"
     INPUT_WIDTH=`$MEDIAINFO --Output=JSON "${INPUT}" | $JQ -r '.media.track[] | select(."@type" == "Video" ).Width'`
     INPUT_HEIGHT=`$MEDIAINFO --Output=JSON "${INPUT}" | $JQ -r '.media.track[] | select(."@type" == "Video" ).Height'`
@@ -280,7 +281,7 @@ if [ $CROPPED ]; then
     CROP=$(echo "$CFOUTPUT" | tail -n1)
     IFS=':' read width height left top <<< "$(echo "$CROP" | ${AWK} -F= '{print $2}')"
     if [ $INPUT_WIDTH -eq $width ] && [ $INPUT_HEIGHT -eq $height ]; then
-        echo "## No crop detected"
+        [ ${SUMMARY:-0} -ne 1 ] && echo "## No crop detected"
     else
         if [ $height -eq 1072 ]; then
             [ $DEBUG ] && echo "The dumb eight pixel height crop, ignoring"
@@ -329,7 +330,7 @@ if [ $CROPPED ]; then
         if [ $INPUT_WIDTH -eq $width ] && [ $INPUT_HEIGHT -eq $height ]; then
             echo "## After much consideration, no crop required"
         else
-            echo "## ${CROP}"
+            [ ${SUMMARY:-0} -ne 1 ] && echo "## ${CROP}"
         fi
     fi
 fi
@@ -348,6 +349,13 @@ if [ $DEBUG ]; then
     esac
 fi
 
-set -x
-nice -n 5 ${FFMPEG} -analyzeduration 100 -probesize 100M -loglevel ${FF_LOGLEVEL} -${FF_STATS:-stats} -t ${DURATION} -i "${ENCODED}" -i "${SOURCE}" -map 0:v -map 1:v -map_chapters -1 -lavfi ${LAVFI} -f null -
-{ set +x; } 2>/dev/null
+if [ ${SUMMARY:-0} -eq 0 ]; then
+    set -x
+    nice -n 5 ${FFMPEG} -analyzeduration 100 -probesize 100M -loglevel ${FF_LOGLEVEL} -${FF_STATS:-stats} -t ${DURATION} -i "${ENCODED}" -i "${SOURCE}" -map 0:v -map 1:v -map_chapters -1 -lavfi ${LAVFI} -f null -
+    { set +x; } 2>/dev/null
+else
+    #echo "NOTE: you'll only see the score, no other output, begin waiting now"
+    #set -x
+    nice -n 5 ${FFMPEG} -analyzeduration 100 -probesize 100M -loglevel ${FF_LOGLEVEL} -${FF_STATS:-stats} -t ${DURATION} -i "${ENCODED}" -i "${SOURCE}" -map 0:v -map 1:v -map_chapters -1 -lavfi ${LAVFI} -f null - 2>&1 | $GREP "VMAF score" | $AWK '{print $NF}'
+    #{ set +x; } 2>/dev/null
+fi
