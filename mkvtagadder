@@ -1,0 +1,62 @@
+#!/bin/bash
+
+declare -A TAGS
+
+while [ $# -gt 0 ]; do
+    OPT="$1"
+    case "${OPT}" in
+    -m|--mkv)
+        shift
+        MKVFILE="${1}"
+        shift;;
+    -s|--selector)
+        shift
+        SELECTOR="${1}"
+        shift;;
+    -t|--tag)
+        shift
+        IFS='=' read NAME VALUE <<< "$(echo ${1})"
+        TAGS["$NAME"]="$VALUE"
+        shift;;
+    -d|--debug)
+        DEBUG=1
+        shift;;
+    -h|--help)
+        usage
+        exit;;
+    *)
+        echo "$0: invalid option ${1}"
+        echo "$0 -h for usage options"
+        usage
+        exit 1;;
+    esac
+done
+
+[ -z "$MKVFILE" ] && exit 1
+[ -z "$SELECTOR" ] && SELECTOR="v1"
+TMPFILE=/tmp/tags.xml
+
+for key in ${!TAGS[@]}; do
+    if [ "$key" == "encoder_parameters" ]; then
+        TAGS["$key"]="$(echo ${TAGS[${key}]} | sed 's~:~ / ~g')"
+    fi
+done
+
+cat << EOF >$TMPFILE
+<Tags>
+$(
+for key in ${!TAGS[@]}; do
+    echo "  <Tag>"
+    echo "    <Simple>"
+    echo "      <Name>${key}</Name>"
+    echo "      <String>${TAGS[${key}]}</String>"
+    echo "    </Simple>"
+    echo "  </Tag>"
+done
+)
+</Tags>
+EOF
+
+mkvpropedit "$MKVFILE" --tags track:${SELECTOR}:$TMPFILE
+
+rm $TMPFILE
