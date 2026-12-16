@@ -15,5 +15,5 @@ else
 fi
 
 for FILE in "$@"; do
-    mkvpropedit "$FILE" --tags all:"" --delete title --edit track:v1 --delete name
+    mkvpropedit "$FILE" --tags global:"" --delete title --edit track:v1 --delete name
 done
