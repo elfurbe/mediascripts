@@ -989,7 +989,15 @@ fi
 
 # deduplicate the params variable
 PARAMS="$(echo "${PARAMS}" | awk 'BEGIN{RS=ORS=":"} !seen[$0]++' | tr '\n' ' ' | sed -e 's/:$//g')"
-PARAMS_TAG=$(echo "$PARAMS" | sed -e 's;:dolby-vision-rpu=[^n]*n;;g' -e 's;:hdr10plus-json=[^n]*n;;g' -e 's/:$//g' -e 's/\ $//g')
+
+# save a clean copy for the tags
+PARAMS_TAG=""
+for param in $(echo $PARAMS | tr ':' '\n'); do
+    if ! [[ "$param" =~ "dolby-vision-rpu" ]] && ! [[ "$param" =~ "hdr10plus-json" ]]; then
+        PARAMS_TAG+="${param}:"
+    fi
+done
+PARAMS_TAG=$(echo "$PARAMS_TAG" | sed 's/:$//g')
 
 if [ $DEBUG ]; then
     echo "PARAMS: ${PARAMS}"
