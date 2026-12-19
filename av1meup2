@@ -997,7 +997,7 @@ for param in $(echo $PARAMS | tr ':' '\n'); do
         PARAMS_TAG+="${param}:"
     fi
 done
-PARAMS_TAG=$(echo "$PARAMS_TAG" | sed 's/:$//g')
+PARAMS_TAG=$(echo "crf=${CRF}:$PARAMS_TAG" | sed 's/:$//g')
 
 if [ $DEBUG ]; then
     echo "PARAMS: ${PARAMS}"
