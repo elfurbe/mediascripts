@@ -243,8 +243,8 @@ IFS=""
 MERGEOPTIONS=()
 MERGEOPTIONS+=(-o "${OUTPUT}")
 [ $KEEPATTACH ] || MERGEOPTIONS+=(--no-attachments)
-MERGEOPTIONS+=(--no-track-tags
---no-global-tags
+#MERGEOPTIONS+=(--no-track-tags
+MERGEOPTIONS+=(--no-global-tags
 --no-buttons)
 MERGEOPTIONS+=(-a ${AUDIO_TRACKS})
 MERGEOPTIONS+=(-s ${SUBTITLE_TRACKS})
@@ -305,7 +305,7 @@ fi
 
 echo "## Theraputic tag strip on output file"
 set -x
-$MKVPROPEDIT "${OUTPUT}" --tags all:"" --delete title --edit track:v1 --delete name
+$MKVPROPEDIT "${OUTPUT}" --tags global:"" --delete title --edit track:v1 --delete name
 { set +x; } 2>/dev/null
 if [ $? -eq 0 ]; then
     echo "## Tags stripped."
